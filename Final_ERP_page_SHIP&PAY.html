@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>ERP Combined — Enhanced Final</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --brand-blue:#0077cc;
+      --brand-dark:#14303a;
+      --accent-green:#00c18c;
+      --accent-orange:#ff7b00;
+      --bg:#f6f8fb;
+      --muted:#6c7a86;
+      --card:#ffffff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:"Segoe UI",Roboto,Arial;background:var(--bg);color:var(--brand-dark);}
+    .container-app{max-width:1280px;margin:18px auto;padding:0 14px;}
+    .topbar{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,var(--brand-blue),#005f9e);color:#fff;padding:12px 18px;border-radius:8px;}
+    .erp-nav{margin-top:12px;background:var(--card);border-radius:8px;padding:10px 14px;box-shadow:0 6px 18px rgba(20,40,70,0.04);display:flex;gap:12px;align-items:center;}
+    .erp-nav a{color:var(--brand-dark);text-decoration:none;font-weight:600;padding:8px 10px;border-radius:6px;}
+    .erp-nav a:hover{background:#f1f7ff;color:var(--brand-blue);}
+    .erp-nav a.active{background:linear-gradient(90deg, rgba(0,119,204,0.08), rgba(0,119,204,0.02));color:var(--brand-blue);}
+    .card-section{border-radius:10px;background:#fff;margin-top:14px;overflow:hidden;box-shadow:0 6px 18px rgba(20,40,70,0.04);}
+    .section-header{background:var(--brand-blue);color:#fff;padding:10px 14px;font-weight:700;}
+    .card-body{padding:14px;}
+    .muted{color:var(--muted);font-size:13px;}
+    .small-muted{color:#94a3b8;font-size:13px;}
+    .table thead th{background:#eaf5ff;color:#034a74;border-bottom:2px solid #d6e9fb;}
+    .status-chip{padding:6px 10px;border-radius:14px;font-weight:700;font-size:13px;display:inline-block;}
+    .status-ok{background:#e6fbf0;color:#037a3f;border:1px solid #bdecdb;}
+    .status-pending{background:#fff9e6;color:#755100;border:1px solid #ffe9b3;}
+    .status-failed{background:#feecef;color:#8a1538;border:1px solid #f7b6c7;}
+    .log-area{height:220px;overflow:auto;background:#071122;color:#dbeafe;padding:12px;border-radius:8px;font-family:monospace;font-size:13px;}
+    footer.app-footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #eee;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;z-index:1000;}
+    .hidden{display:none !important;}
+    .summary-box{background:#f5f9fc;border-radius:8px;padding:12px;border:1px solid #e6eef8;}
+    .chart-card{min-width:220px;background:#fff;border-radius:8px;padding:8px;box-shadow:0 6px 12px rgba(20,40,70,0.03);}
+    .section-title{font-weight:700;background:#f1f7ff;padding:8px;border-radius:6px;margin-bottom:8px;}
+    .btn-cancel{background:#f3f4f6;border:1px solid #e5e7eb;color:#374151;}
+    /* ensure templates not visible */
+    template{display:none}
+  </style>
+</head>
+<body>
+  <div class="container-app">
+    <div class="topbar">
+      <div style="font-weight:700">iTexClouds — ERP Integrated Console (Final)</div>
+      <div class="muted">User: <strong>Michael</strong> &nbsp;|&nbsp; Dept: Spinning</div>
+    </div>
+
+    <div class="erp-nav">
+      <a href="#" id="navInvoice" class="active" onclick="navigate('invoice')">Invoice</a>
+      <a href="#" id="navShipping" onclick="navigate('shipping')">Shipping</a>
+      <a href="#" id="navPayments" onclick="navigate('payments')">Payments</a>
+      <a href="#" id="navDashboard" onclick="navigate('dashboard')">Dashboard</a>
+      <a href="#" id="navWebhooks" onclick="navigate('webhooks')">Webhook Simulator</a>
+      <div style="margin-left:auto;color:var(--muted);font-weight:600;">Env: Demo</div>
+    </div>
+
+    <div id="mainSections">
+      <!-- Dashboard (rendered inline) -->
+      <div id="section-dashboard" class="card-section hidden">
+        <div class="section-header">Integration Dashboard</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-lg-8">
+              <div class="row g-3">
+                <div class="col-md-6"><div class="card p-3"><div class="muted">ERP Orders</div><h3 id="metricOrders">0</h3><div class="small-muted">Total orders</div></div></div>
+                <div class="col-md-6"><div class="card p-3"><div class="muted">Shipments</div><h3 id="metricShipments">0</h3><div class="small-muted">Total shipments</div></div></div>
+                <div class="col-md-6"><div class="card p-3"><div class="muted">Payments</div><h3 id="metricPayments">0</h3><div class="small-muted">Payments</div></div></div>
+                <div class="col-md-6"><div class="card p-3"><div class="muted">Delivered</div><h3 id="metricDelivered">0</h3><div class="small-muted">Delivered shipments</div></div></div>
+              </div>
+
+              <div class="card mt-3 p-3">
+                <div class="d-flex justify-content-between"><strong>Recent Events</strong><div class="small-muted">Integration log</div></div>
+                <div id="globalLog" class="log-area mt-2"></div>
+              </div>
+            </div>
+
+            <div class="col-lg-4">
+              <div class="card p-3 mb-3">
+                <div class="d-flex justify-content-between"><strong>Quick Actions</strong><div class="small-muted"></div></div>
+                <div class="mt-2 d-grid gap-2">
+                  <button class="btn btn-primary" onclick="fetchPayments()">Fetch Payments</button>
+                  <button class="btn btn-success" onclick="createSampleShipment()">Create Sample Shipment</button>
+                  <button class="btn btn-warning" onclick="clearDemoData()">Clear Demo Data</button>
+                </div>
+              </div>
+
+              <div class="card p-3">
+                <div><strong>Charts</strong></div>
+                <div class="small-muted">Order status & payments</div>
+                <div class="mt-2 d-flex gap-2 flex-wrap">
+                  <div class="chart-card"><canvas id="chartOrderStatus" height="180"></canvas></div>
+                  <div class="chart-card"><canvas id="chartPayments" height="180"></canvas></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- placeholders for sections -->
+      <div id="section-invoice" class="hidden"></div>
+      <div id="section-shipping" class="hidden"></div>
+      <div id="section-payments" class="hidden"></div>
+      <div id="section-webhooks" class="hidden"></div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <div class="muted">ERP Demo — Final Enhanced</div>
+    <div><small class="muted">jsPDF & Chart.js included</small></div>
+  </footer>
+
+  <!-- TEMPLATES PART (Invoice + Shipping head) -->
+  <template id="tpl-invoice">
+    <div class="card-section p-3">
+      <div class="section-header">Invoice / Orders (Detailed)</div>
+      <div class="card-body">
+        <div class="row g-2 align-items-end mb-3">
+          <div class="col-md-2"><label class="form-label">From</label><input id="inv_from" type="date" class="form-control"></div>
+          <div class="col-md-2"><label class="form-label">To</label><input id="inv_to" type="date" class="form-control"></div>
+          <div class="col-md-2"><label class="form-label">Order No</label><select id="inv_orderno" class="form-select"><option value="">All</option></select></div>
+          <div class="col-md-2"><label class="form-label">Customer</label><select id="inv_customer" class="form-select"><option value="">All</option></select></div>
+          <div class="col-md-2"><label class="form-label">Status</label><select id="inv_status" class="form-select"><option value="">All</option><option>Ready To Pick</option><option>Shipped</option></select></div>
+          <div class="col-md-2 text-end"><button class="btn btn-primary w-100" id="inv_apply">Apply</button></div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover">
+            <thead>
+              <tr><th>#</th><th>Order Date</th><th>Order No</th><th>Modified</th><th>Customer</th><th>Cust Code</th><th>Cust PO</th><th>Type</th><th>Items</th><th>Qty</th><th>Amount</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="invoiceTableDetailed"></tbody>
+          </table>
+        </div>
+
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-success" id="bulkShipBtn">Bulk Mark Shipped</button>
+          <button class="btn btn-warning" id="exportOrdersBtn">Export Orders</button>
+          <div class="ms-auto muted">Showing <span id="invoiceCount">0</span> orders</div>
+        </div>
+      </div>
+    </div>
+  </template>
+  <!-- Shipping Template -->
+  <template id="tpl-shipping">
+    <div class="card-section p-3">
+      <div class="section-header">Shipping Entry — Full Detail</div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div><div><strong>Order:</strong> <span id="ship_header_order">-</span></div><div class="small-muted">Customer: <span id="ship_header_customer">-</span> | PO Date: <span id="ship_header_podate">-</span></div></div>
+          <div><div class="small-muted">Shipment Status: <span id="ship_header_status" class="status-chip status-pending">Not Created</span></div></div>
+        </div>
+
+        <div id="ship_section_header">
+          <div class="section-title">1. Header</div>
+          <div class="p-3">
+            <div class="row g-2">
+              <div class="col-md-6"><label class="form-label">Bill To Party</label><input id="ship_billto" class="form-control"></div>
+              <div class="col-md-6"><label class="form-label">Ship To Party</label><input id="ship_shipto" class="form-control"></div>
+              <div class="col-md-3 mt-2"><label class="form-label">PO Date</label><input id="ship_podate" type="date" class="form-control"></div>
+              <div class="col-md-3 mt-2"><label class="form-label">Warehouse</label><select id="ship_warehouse" class="form-select"><option>WH - Main</option><option>WH - Secondary</option></select></div>
+              <div class="col-md-3 mt-2"><label class="form-label">Actual Weight (kg)</label><input id="ship_actual_wt" type="number" class="form-control" min="0" step="0.1"></div>
+              <div class="col-md-3 mt-2"><label class="form-label">Shipping Date</label><input id="ship_shipdate" type="date" class="form-control"></div>
+            </div>
+
+            <div class="row g-2 mt-3">
+              <div class="col-md-3"><label class="form-label">Carrier</label><select id="ship_carrier" class="form-select"><option>FEDEX</option><option>DHL</option><option>UPS</option><option>Shippo</option></select></div>
+              <div class="col-md-3"><label class="form-label">Service</label><select id="ship_service" class="form-select"><option>Express</option><option>Standard</option><option>Economy</option></select></div>
+              <div class="col-md-3"><label class="form-label">Parcel Type</label><select id="ship_parcel_type" class="form-select"><option>Carton Box</option><option>Bag</option><option>Roll</option></select></div>
+              <div class="col-md-3 d-flex align-items-end"><button class="btn btn-success w-100" id="ship_continue_btn">Continue → Detailed</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="ship_section_detailed" class="hidden">
+          <div class="section-title">2. Detailed</div>
+          <div class="p-3">
+            <div class="row g-2">
+              <div class="col-md-3"><label class="form-label">Parcel Weight Category</label><select id="detail_weight_cat" class="form-select"><option>0-50 kg</option><option>50-100 kg</option><option>100+ kg</option></select></div>
+              <div class="col-md-3"><label class="form-label">Dimensions (L×W×H cm)</label><input id="detail_dims" class="form-control" placeholder="60x30x20"></div>
+              <div class="col-md-2"><label class="form-label">No. of Parcels</label><input id="detail_count" type="number" class="form-control" min="1" value="1"></div>
+              <div class="col-md-2"><label class="form-label">Insurance (₹)</label><input id="detail_insurance" type="number" class="form-control" min="0" value="0"></div>
+              <div class="col-md-2"><label class="form-label">Priority</label><select id="detail_priority" class="form-select"><option>Normal</option><option>High</option></select></div>
+            </div>
+
+            <div class="row g-2 mt-3">
+              <div class="col-md-6"><label class="form-label">Special Handling Instructions</label><textarea id="detail_handling" class="form-control" rows="2"></textarea></div>
+              <div class="col-md-6"><label class="form-label">Customs / Duty (if any)</label><input id="detail_customs" class="form-control" placeholder="0"></div>
+            </div>
+
+            <div class="mt-3 d-flex justify-content-end gap-2">
+              <button class="btn btn-outline-secondary" id="d_back_btn">Back</button>
+              <button class="btn btn-primary" id="d_preview_btn">Preview</button>
+              <button class="btn btn-success" id="d_add_items_btn">Add Items →</button>
+              <button class="btn btn-warning" id="d_cancel_btn">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ship_section_items" class="hidden">
+          <div class="section-title">3. Item Details</div>
+          <div class="p-3">
+            <div class="table-responsive">
+              <table class="table table-bordered">
+                <thead><tr><th>S.No</th><th>Item</th><th>Order Qty</th><th>Backorder</th><th>Ship Qty</th><th>UOM</th><th>Actual</th><th>Unit Price</th><th>Amount</th></tr></thead>
+                <tbody id="ship_items_table"></tbody>
+              </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-3">
+              <div class="muted">Total Amount: ₹ <span id="ship_total_amount">0</span> | Total Qty: <span id="ship_total_qty">0</span></div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary" id="i_back_btn">Back</button>
+                <button class="btn btn-success" id="i_save_btn">Save & Create Shipment</button>
+                <button class="btn btn-danger" id="i_cancel_btn">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </template>
+
+  <!-- Shipping Summary Template -->
+  <template id="tpl-shipping-summary">
+    <div class="card-section p-3" id="shipping-summary-card">
+      <div class="section-header">Shipping Summary</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-8">
+            <h5>Shipment Details</h5>
+            <div class="p-3 summary-box">
+              <div><strong>Order:</strong> <span id="sum_order">-</span></div>
+              <div><strong>Tracking No:</strong> <span id="sum_tracking">-</span></div>
+              <div><strong>Carrier:</strong> <span id="sum_carrier">-</span> | <strong>Service:</strong> <span id="sum_service">-</span></div>
+              <div><strong>Status:</strong> <span id="sum_status" class="status-chip status-pending">-</span></div>
+              <div><strong>Ship Date:</strong> <span id="sum_date">-</span></div>
+              <div><strong>Weight:</strong> <span id="sum_weight">-</span> kg | <strong>Dimensions:</strong> <span id="sum_dims">-</span></div>
+              <div class="mt-2"><strong>Items:</strong><ul id="sum_items"></ul></div>
+            </div>
+
+            <div class="mt-3 d-flex gap-2">
+              <button class="btn btn-warning" id="download_label_btn">Download Label PDF</button>
+              <button class="btn btn-primary" id="sum_back_invoice">Back to Invoice</button>
+              <button class="btn btn-success" id="sum_go_payments">Go to Payments</button>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <h6>Shipment Timeline</h6>
+            <div class="p-3" style="background:#f7fbff;border-radius:8px;"><div id="sum_timeline" class="muted">No events yet.</div></div>
+
+            <div class="mt-3">
+              <h6>Downloadables</h6>
+              <div class="p-3">
+                <div><button class="btn btn-outline-primary w-100 mb-2" id="download_label_btn2">Download Label (PDF)</button></div>
+                <div><button class="btn btn-outline-secondary w-100" id="download_packing">Download Packing Slip</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+  <!-- Payments Template -->
+  <template id="tpl-payments">
+    <div class="card-section p-3">
+      <div class="section-header">Payments — Detailed</div>
+      <div class="card-body">
+        <div class="row g-2 align-items-end mb-3">
+          <div class="col-md-3"><label class="form-label">Fetch Since</label><input id="pay_since" type="datetime-local" class="form-control"></div>
+          <div class="col-md-3"><label class="form-label">Status</label><select id="pay_status_filter" class="form-select"><option value="">All</option><option value="succeeded">Succeeded</option><option value="pending">Pending</option><option value="failed">Failed</option></select></div>
+          <div class="col-md-3"><button class="btn btn-success w-100" id="fetchPaymentsBtn">Fetch Now</button></div>
+          <div class="col-md-3"><button class="btn btn-primary w-100" id="refreshPaymentsBtn">Refresh</button></div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-bordered">
+            <thead><tr><th>Payment ID</th><th>Order ID</th><th>Customer</th><th>Amount</th><th>Method</th><th>Status</th><th>UTR</th><th>Items</th><th>Receipt</th></tr></thead>
+            <tbody id="paymentsTableFull"></tbody>
+          </table>
+        </div>
+
+        <div class="mt-3">
+          <h6>Reconcile</h6>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-5"><label class="form-label">ERP Order ID</label><input id="recon_order" class="form-control"></div>
+            <div class="col-md-5"><label class="form-label">Payment ID</label><input id="recon_payment" class="form-control"></div>
+            <div class="col-md-2"><button class="btn btn-primary w-100" id="reconcileBtn">Reconcile</button></div>
+          </div>
+          <div id="recon_message" class="small-muted mt-1"></div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Webhooks Template -->
+  <template id="tpl-webhooks">
+    <div class="card-section p-3">
+      <div class="section-header">Webhook Simulator (Shippo + Stripe)</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Target</label>
+            <select id="web_target" class="form-select"><option value="shippo">Shippo</option><option value="stripe">Stripe</option></select>
+            <label class="form-label mt-2">Payload (JSON)</label>
+            <textarea id="web_payload" rows="10" class="form-control">{ "integration":"shippo", "tracking":"TRK123456", "status":"delivered", "orderId":"3-1" }</textarea>
+            <button class="btn btn-primary mt-2" id="sendWebhookBtn">Send Webhook</button>
+          </div>
+          <div class="col-md-6">
+            <h6>Webhook Logs</h6>
+            <div id="webhookLogs" class="log-area"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ====== JS LOGIC (state, rendering, shipping fix included) ====== -->
+  <script>
+    const { jsPDF } = window.jspdf;
+    const STORAGE_KEY = 'ERP_COMBINED_FINAL_v1';
+
+    function seedState(){
+      const sample = {
+        orders: [
+          { id:'3-1', orderDate:'2025-09-13', modifiedDate:'2025-10-14', customer:'Urban Living Solutions', customerCode:'1419', customerPo:'N/A', orderType:'Stock Order', status:'Ready To Pick', items:[{desc:'Premium Faux',orderQty:500,backOrder:250,shipQty:250,uom:'YRD',actualQty:30,unitPrice:200}], poDate:'2025-11-11' },
+          { id:'20-0', orderDate:'2025-11-07', modifiedDate:'2025-11-07', customer:'Rowe Furniture', customerCode:'CUS4658', customerPo:'6521', orderType:'Stock Order', status:'Ready To Pick', items:[{desc:'Lamination Fabrics',orderQty:500,backOrder:300,shipQty:200,uom:'YRD',actualQty:28,unitPrice:150}], poDate:'2025-11-10' },
+          { id:'11-0', orderDate:'2025-09-18', modifiedDate:'2025-09-18', customer:'Comfort Home Furnish', customerCode:'466598', customerPo:'568', orderType:'Stock Order', status:'Ready To Pick', items:[{desc:'Canvas Heavy',orderQty:200,backOrder:0,shipQty:200,uom:'MTR',actualQty:50,unitPrice:300}], poDate:'2025-09-12' }
+        ],
+        shipments: [],
+        payments: [
+          { id:'PAY723456',orderId:'3-1',customer:'Urban Living Solutions',amount:50000,method:'card',status:'succeeded',utr:'UTR98123722',time:'2025-11-22 10:15 AM' }
+        ],
+        logs:{ global:[], ship:[], pay:[], web:[] }
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sample));
+      return sample;
+    }
+
+    function loadState(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return seedState();
+      try{ return JSON.parse(raw); } catch(e){ return seedState(); }
+    }
+
+    let state = loadState();
+    let lastShipment = null;
+    function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function now(){ return new Date().toLocaleString(); }
+    function pushLog(kind,msg){ state.logs[kind].unshift(`[${now()}] ${msg}`); if(state.logs[kind].length>500) state.logs[kind].pop(); saveState(); renderLogs(); renderDashboard(); }
+    function pushGlobal(msg){ state.logs.global.unshift(`[${now()}] ${msg}`); if(state.logs.global.length>500) state.logs.global.pop(); saveState(); renderDashboard(); }
+
+    // Navigation & injection
+    function navigate(section){
+      injectTemplateOnce('tpl-invoice','section-invoice');
+      injectTemplateOnce('tpl-shipping','section-shipping');
+      injectTemplateOnce('tpl-payments','section-payments');
+      injectTemplateOnce('tpl-shipping-summary','section-shipping'); // append summary template to shipping container
+      injectTemplateOnce('tpl-webhooks','section-webhooks');
+
+      ['invoice','shipping','payments','dashboard','webhooks'].forEach(s=>{
+        document.getElementById('section-'+s).classList.add('hidden');
+        document.getElementById('nav'+capitalize(s)).classList.remove('active');
+      });
+      document.getElementById('section-'+section).classList.remove('hidden');
+      document.getElementById('nav'+capitalize(section)).classList.add('active');
+
+      if(section==='dashboard') renderDashboard();
+      if(section==='invoice') renderInvoiceDetailed();
+      if(section==='payments') renderPayments();
+      if(section==='webhooks') renderWebhooks();
+    }
+
+    function injectTemplateOnce(tplId,destId){
+      const dest = document.getElementById(destId);
+      if(!dest) return;
+      if(dest.dataset.injected) return;
+      const tpl = document.getElementById(tplId);
+      if(!tpl) return;
+      const clone = tpl.content.cloneNode(true);
+      dest.appendChild(clone);
+      dest.dataset.injected = '1';
+      bindTemplateActions(destId);
+    }
+
+    function capitalize(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+
+    function bindTemplateActions(destId){
+      if(destId==='section-invoice'){
+        document.getElementById('inv_apply').onclick = renderInvoiceDetailed;
+        document.getElementById('bulkShipBtn').onclick = bulkMarkShipped;
+        document.getElementById('exportOrdersBtn').onclick = exportOrders;
+      }
+      if(destId==='section-shipping'){
+        const sroot = document.getElementById('section-shipping');
+        sroot.querySelector('#ship_continue_btn').onclick = ()=>{ sroot.querySelector('#ship_section_header').classList.add('hidden'); sroot.querySelector('#ship_section_detailed').classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); };
+        sroot.querySelector('#d_back_btn').onclick = ()=>{ sroot.querySelector('#ship_section_detailed').classList.add('hidden'); sroot.querySelector('#ship_section_header').classList.remove('hidden'); };
+        sroot.querySelector('#d_add_items_btn').onclick = ()=>{ sroot.querySelector('#ship_section_detailed').classList.add('hidden'); sroot.querySelector('#ship_section_items').classList.remove('hidden'); buildShipItemsTableForEntry(); };
+        sroot.querySelector('#i_back_btn').onclick = ()=>{ sroot.querySelector('#ship_section_items').classList.add('hidden'); sroot.querySelector('#ship_section_detailed').classList.remove('hidden'); };
+        sroot.querySelector('#i_save_btn').onclick = saveShippingEntry;
+        sroot.querySelector('#i_cancel_btn').onclick = ()=>{ if(confirm('Cancel shipping entry and return to Invoice?')) navigate('invoice'); };
+        sroot.querySelector('#d_cancel_btn').onclick = ()=>{ if(confirm('Cancel shipping entry and return to Invoice?')) navigate('invoice'); };
+        sroot.querySelectorAll('#download_label_btn, #download_label_btn2').forEach(b=>b.onclick = ()=>{ if(lastShipment) downloadLabelPDF(lastShipment); else alert('No shipment'); });
+        sroot.querySelectorAll('#sum_back_invoice').forEach(b=>b.onclick = ()=>navigate('invoice'));
+        sroot.querySelectorAll('#sum_go_payments').forEach(b=>b.onclick = ()=>navigate('payments'));
+        sroot.querySelectorAll('#download_packing').forEach(b=>b.onclick = ()=>{ if(lastShipment) downloadPackingSlip(lastShipment); else alert('No shipment'); });
+      }
+      if(destId==='section-payments'){
+        document.getElementById('fetchPaymentsBtn').onclick = fetchPayments;
+        document.getElementById('refreshPaymentsBtn').onclick = renderPayments;
+        document.getElementById('reconcileBtn').onclick = reconcilePayment;
+      }
+      if(destId==='section-webhooks'){
+        document.getElementById('sendWebhookBtn').onclick = applyWebhook;
+      }
+    }
+
+    // Invoice render
+    function renderInvoiceDetailed(){
+      const tb = document.getElementById('invoiceTableDetailed');
+      if(!tb) return;
+      tb.innerHTML = '';
+      const fFrom = document.getElementById('inv_from').value;
+      const fTo = document.getElementById('inv_to').value;
+      const fOrd = document.getElementById('inv_orderno').value;
+      const fCus = document.getElementById('inv_customer').value;
+      const fStatus = document.getElementById('inv_status').value;
+
+      let rows = state.orders.filter(o=>{
+        if(fOrd && o.id!==fOrd) return false;
+        if(fCus && o.customer!==fCus) return false;
+        if(fStatus && o.status!==fStatus) return false;
+        if(fFrom && o.orderDate < fFrom) return false;
+        if(fTo && o.orderDate > fTo) return false;
+        return true;
+      });
+
+      rows.forEach((o,i)=>{
+        const totalQty = o.items.reduce((s,x)=>s+(x.shipQty||x.orderQty||0),0);
+        const amt = o.items.reduce((s,x)=>s + ((x.unitPrice||0)*(x.shipQty||x.orderQty||0)),0);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${o.orderDate}</td>
+          <td><a href="#" onclick="openShippingForOrder('${o.id}')">${o.id}</a></td>
+          <td>${o.modifiedDate||''}</td>
+          <td>${o.customer}</td>
+          <td>${o.customerCode||''}</td>
+          <td>${o.customerPo||''}</td>
+          <td>${o.orderType||''}</td>
+          <td>${o.items.map(it=>it.desc).join(', ')}</td>
+          <td>${totalQty}</td>
+          <td>₹${amt}</td>
+          <td><span class="status-chip ${o.status==='Shipped'?'status-ok':'status-pending'}">${o.status}</span></td>
+          <td><button class="btn btn-sm btn-primary" onclick="openShippingForOrder('${o.id}')">Ship</button></td>
+        `;
+        tb.appendChild(tr);
+      });
+      document.getElementById('invoiceCount').innerText = rows.length;
+
+      // fill dropdowns
+      const ordSel = document.getElementById('inv_orderno'); const cusSel = document.getElementById('inv_customer');
+      if(ordSel && cusSel){
+        ordSel.innerHTML = '<option value="">All</option>'; cusSel.innerHTML = '<option value="">All</option>';
+        state.orders.forEach(o=>{ ordSel.innerHTML += `<option value="${o.id}">${o.id}</option>`; if(![...cusSel.options].some(x=>x.value===o.customer)) cusSel.innerHTML += `<option value="${o.customer}">${o.customer}</option>`; });
+      }
+    }
+
+    function bulkMarkShipped(){ if(!confirm('Mark first order as Shipped (demo)?')) return; if(state.orders.length>0){ state.orders[0].status='Shipped'; state.orders[0].modifiedDate=(new Date()).toISOString().split('T')[0]; saveState(); renderInvoiceDetailed(); renderDashboard(); pushGlobal('Bulk mark shipped (demo)'); } }
+
+    // Shipping flow
+    let currentOrder = null;
+    function openShippingForOrder(orderId){
+      currentOrder = state.orders.find(x=>x.id===orderId);
+      if(!currentOrder) return alert('Order not found');
+      injectTemplateOnce('tpl-shipping','section-shipping');
+      // ensure shipping-summary template injected too (but summary card will be cleaned in showShippingSummary)
+      injectTemplateOnce('tpl-shipping-summary','section-shipping');
+      const sroot = document.getElementById('section-shipping');
+      sroot.querySelector('#ship_header_order').innerText = currentOrder.id;
+      sroot.querySelector('#ship_header_customer').innerText = currentOrder.customer;
+      sroot.querySelector('#ship_header_podate').innerText = currentOrder.poDate || '';
+      sroot.querySelector('#ship_header_status').innerText = currentOrder.status || 'Not Created';
+      sroot.querySelector('#ship_billto').value = currentOrder.customer;
+      sroot.querySelector('#ship_shipto').value = currentOrder.customer;
+      sroot.querySelector('#ship_podate').value = currentOrder.poDate || '';
+      sroot.querySelector('#ship_actual_wt').value = currentOrder.items[0]?.actualQty || 0;
+      sroot.querySelector('#ship_carrier').value = 'FEDEX';
+      sroot.querySelector('#ship_service').value = 'Express';
+      sroot.querySelector('#ship_parcel_type').value = 'Carton Box';
+      sroot.querySelector('#ship_section_header').classList.remove('hidden');
+      sroot.querySelector('#ship_section_detailed').classList.add('hidden');
+      sroot.querySelector('#ship_section_items').classList.add('hidden');
+      navigate('shipping');
+    }
+
+    function buildShipItemsTableForEntry(){
+      const sroot = document.getElementById('section-shipping');
+      const tbody = sroot.querySelector('#ship_items_table');
+      tbody.innerHTML = '';
+      if(!currentOrder) return;
+      currentOrder.items.forEach((it, idx)=>{
+        const amount = (it.unitPrice||0) * (it.shipQty||it.orderQty||0);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${idx+1}</td><td>${it.desc}</td><td>${it.orderQty}</td><td>${it.backOrder||0}</td><td><input type="number" class="form-control" value="${it.shipQty||it.orderQty||0}" onchange="updateShipQty(${idx}, this.value)"></td><td>${it.uom}</td><td>${it.actualQty}</td><td>${it.unitPrice}</td><td>${amount}</td>`;
+        tbody.appendChild(tr);
+      });
+      calcShipTotals();
+    }
+
+    function updateShipQty(idx,val){ currentOrder.items[idx].shipQty = Number(val); saveState(); buildShipItemsTableForEntry(); }
+    function calcShipTotals(){ const sroot=document.getElementById('section-shipping'); if(!sroot||!currentOrder) return; const ta=sroot.querySelector('#ship_total_amount'); const tq=sroot.querySelector('#ship_total_qty'); const amount=currentOrder.items.reduce((s,x)=>(s+((x.unitPrice||0)*(x.shipQty||x.orderQty||0))),0); const qty=currentOrder.items.reduce((s,x)=>(s+(x.shipQty||x.orderQty||0)),0); ta.innerText=amount; tq.innerText=qty; }
+
+    // Save shipping entry: ensure summary template exists and show summary inline (Option A)
+    function saveShippingEntry(){
+      if(!currentOrder) return alert('No order selected');
+      const sroot = document.getElementById('section-shipping');
+
+      // create shipment object
+      const tracking = 'TRK' + Math.floor(Math.random()*900000+100000);
+      const ship = {
+        tracking,
+        orderId: currentOrder.id,
+        carrier: sroot.querySelector('#ship_carrier').value,
+        service: sroot.querySelector('#ship_service').value,
+        weight: sroot.querySelector('#ship_actual_wt').value || '-',
+        dims: sroot.querySelector('#detail_dims')?.value || '-',
+        date: sroot.querySelector('#ship_shipdate')?.value || now(),
+        time: now(),
+        status: 'label_created',
+        items: JSON.parse(JSON.stringify(currentOrder.items))
+      };
+
+      // persist
+      state.shipments.unshift(ship);
+      currentOrder.status = 'Shipped';
+      currentOrder.modifiedDate = (new Date()).toISOString().split('T')[0];
+      lastShipment = ship;
+      saveState();
+      pushLog('ship', `Shipment created ${tracking} for ${currentOrder.id}`);
+
+      // Ensure the summary template is appended to shipping section (if not already)
+      if(!sroot.querySelector('#shipping-summary-card')){
+        // append the template content instance (clone)
+        const tpl = document.getElementById('tpl-shipping-summary');
+        if(tpl) sroot.appendChild(tpl.content.cloneNode(true));
+      }
+
+      // Show summary inline (dedupe duplicates, fill, and scroll)
+      showShippingSummary(ship);
+
+      // update invoice & dashboard
+      renderInvoiceDetailed();
+      renderDashboard();
+    }
+
+    // showShippingSummary with dedupe & ensure visibility (Option A)
+    function showShippingSummary(ship){
+      const sroot = document.getElementById('section-shipping');
+      if(!sroot) return;
+
+      // Remove duplicate summary cards leaving last one
+      let summaryCards = sroot.querySelectorAll('#shipping-summary-card');
+      if(summaryCards.length > 1){
+        for(let i=0;i<summaryCards.length-1;i++){ summaryCards[i].remove(); }
+      }
+
+      let summaryCard = sroot.querySelector('#shipping-summary-card');
+      if(!summaryCard){
+        // if missing, attempt to inject template
+        const tpl = document.getElementById('tpl-shipping-summary');
+        if(tpl){ sroot.appendChild(tpl.content.cloneNode(true)); summaryCard = sroot.querySelector('#shipping-summary-card'); }
+      }
+
+      if(!summaryCard){
+        console.error('Shipping summary card not found after injection.');
+        alert('Summary section missing — please scroll up.');
+        return;
+      }
+
+      // Make visible
+      summaryCard.style.display = '';
+
+      // Fill fields (use querySelectorAll to handle multiple instances safely)
+      sroot.querySelectorAll('#sum_order').forEach(el=>el.innerText = ship.orderId);
+      sroot.querySelectorAll('#sum_tracking').forEach(el=>el.innerText = ship.tracking);
+      sroot.querySelectorAll('#sum_carrier').forEach(el=>el.innerText = ship.carrier);
+      sroot.querySelectorAll('#sum_service').forEach(el=>el.innerText = ship.service);
+      sroot.querySelectorAll('#sum_status').forEach(el=>el.innerText = ship.status);
+      sroot.querySelectorAll('#sum_date').forEach(el=>el.innerText = ship.date);
+      sroot.querySelectorAll('#sum_weight').forEach(el=>el.innerText = ship.weight);
+      sroot.querySelectorAll('#sum_dims').forEach(el=>el.innerText = ship.dims);
+
+      // Items
+      sroot.querySelectorAll('#sum_items').forEach(ul=>{
+        ul.innerHTML='';
+        ship.items.forEach(it=>{
+          const li = document.createElement('li'); li.innerText = `${it.desc} — ${it.shipQty} ${it.uom}`; ul.appendChild(li);
+        });
+      });
+
+      // Timeline
+      sroot.querySelectorAll('#sum_timeline').forEach(el=>el.innerHTML = `<div>${ship.time} — Label created</div>`);
+
+      // Bind buttons
+      sroot.querySelectorAll('#download_label_btn, #download_label_btn2').forEach(b=>b.onclick = ()=>downloadLabelPDF(ship));
+      sroot.querySelectorAll('#download_packing').forEach(b=>b.onclick = ()=>downloadPackingSlip(ship));
+      sroot.querySelectorAll('#sum_back_invoice').forEach(b=>b.onclick = ()=>navigate('invoice'));
+      sroot.querySelectorAll('#sum_go_payments').forEach(b=>b.onclick = ()=>navigate('payments'));
+
+      // Scroll to summary card
+      summaryCard.scrollIntoView({behavior:'smooth'});
+    }
+
+    function downloadLabelPDF(ship){
+      const doc = new jsPDF();
+      doc.setFontSize(16);
+      doc.text('Shipping Label', 20, 20);
+      doc.setFontSize(12);
+      doc.text(`Tracking: ${ship.tracking}`,20,36);
+      doc.text(`Order: ${ship.orderId}`,20,44);
+      doc.text(`Carrier: ${ship.carrier}`,20,52);
+      doc.text(`Service: ${ship.service}`,20,60);
+      doc.text(`Weight: ${ship.weight}`,20,68);
+      doc.text(`Dimensions: ${ship.dims}`,20,76);
+      doc.text(`Generated: ${ship.time}`,20,84);
+      doc.save(`Label_${ship.tracking}.pdf`);
+      pushLog('ship', `Downloaded label ${ship.tracking}`);
+    }
+
+    function downloadPackingSlip(ship){
+      const doc = new jsPDF();
+      doc.text(`Packing Slip — Order ${ship.orderId}`,20,20);
+      ship.items.forEach((it,i)=> doc.text(`${i+1}. ${it.desc} — ${it.shipQty} ${it.uom}`, 20, 30 + i*8));
+      doc.save(`Packing_${ship.orderId}.pdf`);
+      pushLog('ship', `Downloaded packing slip for ${ship.orderId}`);
+    }
+
+    // Payments
+    function fetchPayments(){
+      const n = Math.floor(Math.random()*3)+1;
+      for(let i=0;i<n;i++){
+        const ord = state.orders[Math.floor(Math.random()*state.orders.length)];
+        const pid = 'PAY' + Math.floor(Math.random()*900000+100000);
+        const p = { id: pid, orderId: ord.id, customer: ord.customer, amount: ord.items.reduce((s,x)=>s + ((x.shipQty||x.orderQty||0)*(x.unitPrice||0)),0), method: ['card','upi'][Math.floor(Math.random()*2)], status: ['succeeded','pending','failed'][Math.floor(Math.random()*3)], utr: 'UTR' + Math.floor(Math.random()*90000000+10000000), time: now() };
+        state.payments.unshift(p);
+      }
+      saveState(); renderPayments(); pushLog('pay', `Fetched ${n} payments (mock)`);
+    }
+
+    function renderPayments(){
+      const tb = document.getElementById('paymentsTableFull');
+      if(!tb) return;
+      tb.innerHTML='';
+      const fStatus = document.getElementById('pay_status_filter')?.value || '';
+      let rows = state.payments;
+      if(fStatus) rows = rows.filter(p=>p.status===fStatus);
+      rows.forEach(p=>{
+        tb.innerHTML += `<tr>
+          <td>${p.id}</td>
+          <td><a href="#" onclick="openInvoiceModal('${p.orderId}')">${p.orderId}</a></td>
+          <td>${p.customer}</td>
+          <td>₹${p.amount}</td>
+          <td>${p.method}</td>
+          <td><span class="status-chip ${p.status==='succeeded'?'status-ok':p.status==='pending'?'status-pending':'status-failed'}">${p.status}</span></td>
+          <td>${p.utr}</td>
+          <td>${renderItemsForOrder(p.orderId)}</td>
+          <td><button class="btn btn-sm btn-warning" onclick="downloadReceipt('${p.id}')">PDF</button></td>
+        </tr>`;
+      });
+    }
+
+    function renderItemsForOrder(orderId){ const o = state.orders.find(x=>x.id===orderId); if(!o) return '-'; return o.items.map(i=>`${i.desc}(${i.shipQty||i.orderQty})`).join(', '); }
+
+    function downloadReceipt(pid){
+      const p = state.payments.find(x=>x.id===pid); if(!p) return alert('Payment not found');
+      const doc = new jsPDF();
+      doc.setFontSize(16); doc.text('Payment Receipt',20,20); doc.setFontSize(12);
+      doc.text(`Payment ID: ${p.id}`,20,34); doc.text(`Order ID: ${p.orderId}`,20,42); doc.text(`Customer: ${p.customer}`,20,50);
+      doc.text(`Amount: ₹${p.amount}`,20,58); doc.text(`Method: ${p.method}`,20,66); doc.text(`Status: ${p.status}`,20,74); doc.text(`UTR: ${p.utr}`,20,82);
+      doc.save(`Receipt_${p.id}.pdf`); pushLog('pay', `Downloaded receipt ${p.id}`);
+    }
+
+    function reconcilePayment(){ const oid=document.getElementById('recon_order').value.trim(); const pid=document.getElementById('recon_payment').value.trim(); const msg=document.getElementById('recon_message'); const p=state.payments.find(x=>x.id===pid); if(!p){ msg.textContent='Invalid payment ID'; return;} if(p.orderId!==oid){ msg.textContent='Payment does not belong to this order'; return;} p.status='succeeded'; saveState(); renderPayments(); renderDashboard(); msg.textContent='Reconciled'; pushLog('pay', `Reconciled ${pid} → ${oid}`); }
+
+    function openInvoiceModal(orderId){ const o=state.orders.find(x=>x.id===orderId); if(!o) return alert('Order not found'); let txt=`Order: ${o.id}\nCustomer: ${o.customer}\nItems:\n`; o.items.forEach(it=> txt += ` - ${it.desc}: ${it.shipQty||it.orderQty} ${it.uom} @ ${it.unitPrice}\n`); alert(txt); }
+
+    // Webhooks
+    function applyWebhook(){ try{ const payload=JSON.parse(document.getElementById('web_payload').value); const target=document.getElementById('web_target').value; state.logs.web.unshift(`[${now()}] ${target.toUpperCase()}: ${JSON.stringify(payload)}`); if(state.logs.web.length>500) state.logs.web.pop(); if(target==='shippo') applyShippoWebhook(payload); else applyStripeWebhook(payload); saveState(); renderWebhooks(); renderDashboard(); renderPayments(); }catch(e){ alert('Invalid JSON'); } }
+
+    function applyShippoWebhook(p){ let s=state.shipments.find(x=>x.tracking===p.tracking); if(!s){ s={tracking:p.tracking, orderId:p.orderId||'-', carrier:p.carrier||'Shippo', status:p.status||'in_transit', date:now(), time:now(), items:[]}; state.shipments.unshift(s); } else { s.status = p.status || s.status; } pushLog('ship', `Webhook: shipment ${s.tracking} status=${s.status}`); }
+
+    function applyStripeWebhook(p){ state.payments.unshift({ id:p.paymentId||('PAY'+Math.floor(Math.random()*900000+100000)), orderId:p.orderId||'-', customer:p.customer||'Webhook', amount:p.amount||0, method:p.method||'card', status:p.status||'succeeded', utr:p.utr||'', time:p.time||now() }); pushLog('pay', `Webhook: payment created ${state.payments[0].id}`); }
+
+    function renderWebhooks(){ const el=document.getElementById('webhookLogs'); if(!el) return; el.textContent = state.logs.web.join('\n'); }
+
+    // Dashboard & charts
+    let chartOrderStatus=null, chartPayments=null;
+    function renderDashboard(){
+      document.getElementById('metricOrders').innerText = state.orders.length;
+      document.getElementById('metricShipments').innerText = state.shipments.length;
+      document.getElementById('metricPayments').innerText = state.payments.length;
+      document.getElementById('metricDelivered').innerText = state.shipments.filter(s=>s.status==='delivered').length;
+      document.getElementById('globalLog').textContent = state.logs.global.join('\n');
+      updateCharts();
+    }
+    function updateCharts(){
+      const counts = { Ready:0, Shipped:0, Cancelled:0 };
+      state.orders.forEach(o=> o.status==='Shipped' ? counts.Shipped++ : counts.Ready++);
+      const ctx1 = document.getElementById('chartOrderStatus').getContext('2d');
+      if(chartOrderStatus) chartOrderStatus.destroy();
+      chartOrderStatus = new Chart(ctx1, { type:'pie', data:{ labels:['Ready','Shipped','Cancelled'], datasets:[{ data:[counts.Ready, counts.Shipped, counts.Cancelled], backgroundColor:['#FFD966','#00AEEF','#FF6B6B'] }] }, options:{plugins:{legend:{position:'bottom'}}} });
+
+      const paymentsCounts = { success:0, pending:0, failed:0 };
+      state.payments.forEach(p=> paymentsCounts[p.status==='succeeded'?'success':p.status==='pending'?'pending':'failed']++);
+      const ctx2 = document.getElementById('chartPayments').getContext('2d');
+      if(chartPayments) chartPayments.destroy();
+      chartPayments = new Chart(ctx2, { type:'bar', data:{ labels:['Success','Pending','Failed'], datasets:[{ label:'Payments', data:[paymentsCounts.success, paymentsCounts.pending, paymentsCounts.failed], backgroundColor:['#00c18c','#ffcc00','#ff6666'] }] }, options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}} });
+    }
+
+    function createSampleShipment(){ if(state.orders.length===0) return; const ord=state.orders[0]; const trk='TRK'+Math.floor(Math.random()*900000+100000); const sh={tracking:trk, orderId:ord.id, carrier:'FEDEX', service:'Express', weight:ord.items[0]?.actualQty||0, dims:'60x30x20', date:now(), time:now(), status:'label_created', items: JSON.parse(JSON.stringify(ord.items)) }; state.shipments.unshift(sh); ord.status='Shipped'; saveState(); renderDashboard(); pushLog('ship', `Sample shipment created ${trk}`); }
+
+    function fetchShipStatuses(){ state.shipments.forEach(s=>{ const choices=['in_transit','out_for_delivery','delivered']; s.status = choices[Math.floor(Math.random()*choices.length)]; }); saveState(); renderDashboard(); pushLog('ship','Fetched shipping statuses (mock)'); }
+
+    function exportOrders(){ const blob=new Blob([JSON.stringify(state.orders,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='orders.json'; a.click(); }
+    function exportSnapshot(){ const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='erp_snapshot.json'; a.click(); }
+    function clearDemoData(){ if(confirm('Clear demo data?')){ localStorage.removeItem(STORAGE_KEY); location.reload(); } }
+    function renderLogs(){ renderWebhooks(); }
+
+    // initial load
+    window.addEventListener('load', ()=>{
+      injectTemplateOnce('tpl-invoice','section-invoice');
+      navigate('invoice');
+      renderDashboard();
+      renderPayments();
+      renderWebhooks();
+    });
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+<script>
+// =============================
+// PART 4 — LIVE TRACKING ENGINE
+// =============================
+
+// Status flow for live tracking
+const TRACK_FLOW = [
+  'label_created',
+  'in_transit',
+  'out_for_delivery',
+  'delivered'
+];
+
+// Interval tracking
+let liveTrackingTimer = null;
+let liveTrackingShipment = null;
+
+// Start live tracking for the most recent shipment
+function enableLiveTracking(shipment){
+  liveTrackingShipment = shipment;
+
+  // clear old interval first
+  if(liveTrackingTimer){
+    clearInterval(liveTrackingTimer);
+    liveTrackingTimer = null;
+  }
+
+  // Start new interval
+  liveTrackingTimer = setInterval(()=>{
+    updateLiveTracking();
+  }, 10000); // every 10 seconds
+
+  pushLog('ship', `Live tracking started for ${shipment.tracking}`);
+}
+
+
+// Updates status gradually
+function updateLiveTracking(){
+  if(!liveTrackingShipment) return;
+
+  const currentStatus = liveTrackingShipment.status;
+  const idx = TRACK_FLOW.indexOf(currentStatus);
+
+  // Already delivered → stop
+  if(idx === -1 || idx === TRACK_FLOW.length - 1){
+    clearInterval(liveTrackingTimer);
+    liveTrackingTimer = null;
+    pushLog('ship', `Live tracking ended for ${liveTrackingShipment.tracking}`);
+    return;
+  }
+
+  // Move to next status
+  const nextStatus = TRACK_FLOW[idx + 1];
+  liveTrackingShipment.status = nextStatus;
+
+  // Save to state
+  const s = state.shipments.find(s=>s.tracking===liveTrackingShipment.tracking);
+  if(s) s.status = nextStatus;
+  saveState();
+
+  // Add to timeline
+  appendTrackingEvent(liveTrackingShipment, nextStatus);
+
+  // Update UI summary if visible
+  if(document.getElementById('section-shipping') && document.getElementById('shipping-summary-card')){
+    showShippingSummary(liveTrackingShipment); 
+  }
+
+  pushLog('ship', `Shipment ${liveTrackingShipment.tracking} moved to ${nextStatus}`);
+}
+
+
+// Add tracking events to summary timeline
+function appendTrackingEvent(ship, status){
+  const map = {
+    'label_created': 'Label created',
+    'in_transit': 'In transit',
+    'out_for_delivery': 'Out for delivery',
+    'delivered': 'Delivered to customer'
+  };
+  const msg = `${now()} — ${map[status] || status}`;
+
+  ship.time = now(); // refresh general timestamp
+
+  // Add to timeline UI if visible
+  const tNodes = document.querySelectorAll('#sum_timeline');
+  tNodes.forEach(el=>{
+    const div = document.createElement('div');
+    div.innerText = msg;
+    el.appendChild(div);
+  });
+}
+
+
+// Hook into shipment creation to auto-enable tracking
+const originalSaveShippingEntry = saveShippingEntry;
+saveShippingEntry = function(){
+  originalSaveShippingEntry();
+
+  // Enable tracking for the created shipment
+  if(lastShipment){
+    enableLiveTracking(lastShipment);
+  }
+};
+
+</script>
+<script>
+// =========================
+// PART 5 — FULL ENHANCEMENTS
+// =========================
+
+// --- small styles injected so you don't edit CSS files ---
+(function addStyles(){
+  const css = `
+  /* Enhanced UI styles */
+  .ship-enhanced { margin-top:12px; display:flex; gap:12px; align-items:flex-start; }
+  .ship-left { flex:1; min-width:380px; }
+  .ship-right { width:360px; }
+  .carrier-badge{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid #e6eef8;font-weight:700}
+  .carrier-icon{width:36px;height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .carrier-fedex{background:linear-gradient(45deg,#4b8ee7,#7a3ce8);color:#fff}
+  .carrier-dhl{background:linear-gradient(45deg,#ffcc00,#ff8a00);color:#3b2b00}
+  .carrier-ups{background:linear-gradient(45deg,#8a6b2f,#472d14);color:#fff}
+  .carrier-shippo{background:linear-gradient(45deg,#0099ff,#0066cc);color:#fff}
+  .progress-steps{display:flex;gap:6px;align-items:center;margin-top:10px}
+  .step{flex:1;padding:8px;border-radius:8px;background:#f3f7fb;text-align:center;font-weight:700;color:#445}
+  .step.active{background:linear-gradient(90deg,var(--brand-blue),#005f9e);color:white;box-shadow:0 6px 18px rgba(0,80,150,0.12)}
+  .step.small{font-size:12px;padding:6px}
+  .map-mock{width:100%;height:130px;background:linear-gradient(180deg,#eaf6ff,#f8fbff);border-radius:8px;position:relative;overflow:hidden;border:1px solid #e2f0ff}
+  .map-point{width:14px;height:14px;background:#ff6b6b;border-radius:50%;position:absolute;transform:translate(-50%,-50%);box-shadow:0 2px 8px rgba(0,0,0,0.15)}
+  .truck{width:40px;height:20px;background:#333;color:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;position:absolute;top:50%;left:0;transform:translate(-50%,-50%);box-shadow:0 6px 18px rgba(0,0,0,0.1)}
+  .toast-wrap{position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+  .toast-item{background:#0f1724;color:#fff;padding:10px 12px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.15);opacity:0.98}
+  .timeline-icon{margin-right:8px}
+  .timeline-list{max-height:180px;overflow:auto;padding-left:0}
+  .refresh-btn{display:inline-flex;align-items:center;gap:8px}
+  .countdown{font-weight:700;color:var(--muted);font-size:13px;margin-left:6px}
+  .perf-chart{width:100%;height:160px}
+  .sms-box{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .sms-box input{flex:1}
+  `;
+  const s = document.createElement('style'); s.innerText = css; document.head.appendChild(s);
+})();
+
+// --- utility: toast notifications (top-right) ---
+(function createToastContainer(){
+  if(document.querySelector('.toast-wrap')) return;
+  const wrap = document.createElement('div'); wrap.className='toast-wrap'; document.body.appendChild(wrap);
+})();
+function showToast(message, ttl=4000){
+  const wrap = document.querySelector('.toast-wrap');
+  const t = document.createElement('div'); t.className='toast-item'; t.innerText = message;
+  wrap.appendChild(t);
+  setTimeout(()=>{ t.style.transition='opacity 400ms'; t.style.opacity='0'; setTimeout(()=>t.remove(),400); }, ttl);
+}
+
+// --- audio ding ---
+function playDing(){
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type='sine'; o.frequency.value = 880;
+    g.gain.value = 0.05;
+    o.connect(g); g.connect(ctx.destination);
+    o.start();
+    setTimeout(()=>{ o.stop(); ctx.close(); }, 160);
+  }catch(e){ /* ignore */ }
+}
+
+// --- helper: map mock animation (simple) ---
+function createMapMock(container){
+  // container should be a block element
+  const map = document.createElement('div'); map.className='map-mock';
+  const pickup = document.createElement('div'); pickup.className='map-point'; pickup.style.left='10%'; pickup.style.top='30%'; pickup.title='Pickup';
+  const drop = document.createElement('div'); drop.className='map-point'; drop.style.left='90%'; drop.style.top='70%'; drop.title='Delivery';
+  const truck = document.createElement('div'); truck.className='truck'; truck.innerHTML='🚚'; truck.style.left='10%';
+  map.appendChild(pickup); map.appendChild(drop); map.appendChild(truck);
+  // animate truck along x from 10% to 90% based on shipment.progress (0-1)
+  map.update = function(progress){
+    const pct = 10 + (80 * Math.max(0, Math.min(1, progress)));
+    truck.style.left = pct + '%';
+    // change color for stages
+    if(progress<0.2) truck.style.background='#333';
+    else if(progress<0.6) truck.style.background='#0ea5a4';
+    else truck.style.background='#ff8a00';
+  };
+  return map;
+}
+
+// --- progress mapping ---
+const STATUS_TO_INDEX = { 'label_created':0, 'in_transit':1, 'out_for_delivery':2, 'delivered':3 };
+function getProgressForStatus(status){
+  const idx = STATUS_TO_INDEX[status] ?? 0;
+  return idx / (Object.keys(STATUS_TO_INDEX).length - 1);
+}
+
+// --- carrier icon builder ---
+function carrierBadgeFor(carrier){
+  const wrap = document.createElement('div'); wrap.className='carrier-badge';
+  const icon = document.createElement('div'); icon.className='carrier-icon';
+  if(/fedex/i.test(carrier)){ icon.classList.add('carrier-fedex'); icon.innerText='FX'; }
+  else if(/dhl/i.test(carrier)){ icon.classList.add('carrier-dhl'); icon.innerText='DH'; }
+  else if(/ups/i.test(carrier)){ icon.classList.add('carrier-ups'); icon.innerText='UP'; }
+  else { icon.classList.add('carrier-shippo'); icon.innerText='SP'; }
+  const txt = document.createElement('div'); txt.innerHTML = `<div style="font-size:14px">${carrier}</div><div style="font-size:12px;color:var(--muted)">Live Tracking</div>`;
+  wrap.appendChild(icon); wrap.appendChild(txt);
+  return wrap;
+}
+
+// --- performance chart generator (mini) ---
+function createPerfChart(container, tracking){
+  // create canvas
+  const cv = document.createElement('canvas'); cv.className='perf-chart'; cv.id = 'perf_'+tracking;
+  container.appendChild(cv);
+  // sample data based on shipments times
+  const labels = ['0-6h','6-12h','12-24h','24-48h','48h+'];
+  const values = [Math.floor(Math.random()*40)+20, Math.floor(Math.random()*20)+5, Math.floor(Math.random()*15)+3, Math.floor(Math.random()*10)+1, Math.floor(Math.random()*5)];
+  const ctx = cv.getContext('2d');
+  new Chart(ctx, { type:'bar', data:{ labels, datasets:[{ label:'Deliveries', data:values }] }, options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}} });
+};
+
+// --- add UI enhancements into shipping summary card (id=shipping-summary-card) ---
+function enhanceShippingSummaryUI(ship){
+  const sroot = document.getElementById('section-shipping');
+  if(!sroot) return;
+  const summary = sroot.querySelector('#shipping-summary-card');
+  if(!summary) return;
+
+  // avoid re-creating if already enhanced
+  if(summary.dataset.enhanced === '1') {
+    // update some dynamic parts and return
+    updateEnhancedParts(ship, summary);
+    return;
+  }
+
+  // left and right columns container
+  const container = document.createElement('div'); container.className='ship-enhanced';
+  const left = document.createElement('div'); left.className='ship-left';
+  const right = document.createElement('div'); right.className='ship-right';
+
+  // Carrier badge + progress steps
+  const carrierWrap = carrierBadgeFor(ship.carrier || 'Carrier');
+  const steps = document.createElement('div'); steps.className='progress-steps';
+  const labels = ['Label Created','In Transit','Out for Delivery','Delivered'];
+  labels.forEach((lbl,i)=>{
+    const st = document.createElement('div'); st.className='step small'; st.dataset.step = i; st.innerText = lbl; steps.appendChild(st);
+  });
+
+  // Map mock
+  const mapMock = createMapMock();
+  // manual refresh + countdown
+  const refreshRow = document.createElement('div'); refreshRow.style.marginTop='8px';
+  const refreshBtn = document.createElement('button'); refreshBtn.className='btn btn-outline-primary refresh-btn'; refreshBtn.innerHTML = '🔄 Refresh Tracking Now';
+  const countdown = document.createElement('span'); countdown.className='countdown'; countdown.innerText = '';
+  refreshRow.appendChild(refreshBtn); refreshRow.appendChild(countdown);
+
+  // timeline (expandable)
+  const timelineBox = document.createElement('div'); timelineBox.style.marginTop='10px';
+  const tlTitle = document.createElement('div'); tlTitle.innerHTML = '<strong>Timeline</strong>';
+  const tlList = document.createElement('div'); tlList.className='timeline-list';
+  timelineBox.appendChild(tlTitle); timelineBox.appendChild(tlList);
+
+  // SMS / Email simulation
+  const contactBox = document.createElement('div'); contactBox.style.marginTop='10px';
+  const smsRow = document.createElement('div'); smsRow.className='sms-box';
+  const smsInput = document.createElement('input'); smsInput.className='form-control'; smsInput.placeholder='Customer mobile / email';
+  const smsBtn = document.createElement('button'); smsBtn.className='btn btn-sm btn-primary'; smsBtn.innerText='Send SMS';
+  const mailBtn = document.createElement('button'); mailBtn.className='btn btn-sm btn-outline-secondary'; mailBtn.innerText='Send Email';
+  smsRow.appendChild(smsInput); smsRow.appendChild(smsBtn); smsRow.appendChild(mailBtn);
+  contactBox.appendChild(smsRow);
+
+  // perf chart
+  const perfBox = document.createElement('div'); perfBox.style.marginTop='12px'; perfBox.innerHTML = '<strong>Performance (sample)</strong>';
+  createPerfChart(perfBox, ship.tracking);
+
+  // append to left
+  left.appendChild(carrierWrap);
+  left.appendChild(steps);
+  left.appendChild(mapMock);
+  left.appendChild(refreshRow);
+  left.appendChild(timelineBox);
+  left.appendChild(contactBox);
+
+  // right column: details summary + perf
+  const detailsBox = document.createElement('div'); detailsBox.className='summary-box';
+  detailsBox.style.marginBottom = '8px';
+  detailsBox.innerHTML = `
+    <div><strong>Tracking</strong></div>
+    <div style="font-size:18px;font-weight:800;margin-top:6px" id="enh_trk">${ship.tracking}</div>
+    <div style="margin-top:6px" id="enh_status">Status: ${ship.status}</div>
+    <div style="margin-top:8px" class="muted">Weight: <span id="enh_weight">${ship.weight}</span> kg | Dims: <span id="enh_dims">${ship.dims}</span></div>
+  `;
+  right.appendChild(detailsBox);
+  right.appendChild(perfBox);
+
+  container.appendChild(left); container.appendChild(right);
+
+  // place container into summary card (below header)
+  const body = summary.querySelector('.card-body');
+  body.appendChild(container);
+
+  // store references
+  summary._enh = { steps, mapMock, countdown, tlList, refreshBtn, smsInput, smsBtn, mailBtn, detailsBox };
+
+  // mark enhanced
+  summary.dataset.enhanced = '1';
+
+  // bind refresh button
+  refreshBtn.addEventListener('click', ()=>{
+    // manual immediate status advancement
+    showToast('Manual refresh requested');
+    // call the existing update function to immediately jump one step
+    if(typeof updateLiveTracking === 'function'){
+      // force one update
+      updateLiveTracking();
+    } else {
+      showToast('Live tracking engine not present',3000);
+    }
+  });
+
+  // bind sms / email simulation
+  smsBtn.addEventListener('click', ()=>{
+    const to = smsInput.value || 'customer';
+    pushLog('ship', `SMS sent to ${to} for ${ship.tracking}`);
+    showToast(`SMS sent to ${to}`);
+  });
+  mailBtn.addEventListener('click', ()=>{
+    const to = smsInput.value || 'customer@example.com';
+    pushLog('ship', `Email sent to ${to} for ${ship.tracking}`);
+    showToast(`Email sent to ${to}`);
+  });
+
+  // add initial timeline entries
+  appendTimelineEntries(summary._enh.tlList, ship);
+
+  // start countdown UI
+  startCountdown(summary._enh.countdown);
+
+  // update progress + map according to current status
+  updateEnhancedParts(ship, summary);
+
+  // play ding for label created
+  playDing();
+}
+
+// --- update enhanced parts (called every time showShippingSummary runs) ---
+let countdownInterval = null;
+function updateEnhancedParts(ship, summary){
+  if(!summary || !summary._enh) return;
+  const { steps, mapMock, countdown, tlList, detailsBox } = summary._enh;
+
+  // Update carrier badge text presence (already there)
+  // Update progress steps active state
+  const idx = STATUS_TO_INDEX[ship.status] ?? 0;
+  Array.from(steps.children).forEach((el,i)=>{
+    if(i<=idx) el.classList.add('active'); else el.classList.remove('active');
+  });
+
+  // update map progress
+  const prog = getProgressForStatus(ship.status);
+  // create map object if not yet
+  if(!mapMock._created){
+    const mm = createMapMock();
+    // replace the node
+    mapMock.replaceWith && mapMock.replaceWith(mm);
+    // store back
+    summary._enh.mapMock = mm;
+    mm._created = true;
+    mm.update(prog);
+  } else {
+    summary._enh.mapMock.update(prog);
+  }
+
+  // update details block
+  const trkNode = detailsBox.querySelector('#enh_trk');
+  const statusNode = detailsBox.querySelector('#enh_status');
+  const weightNode = detailsBox.querySelector('#enh_weight');
+  const dimsNode = detailsBox.querySelector('#enh_dims');
+  if(trkNode) trkNode.innerText = ship.tracking;
+  if(statusNode) statusNode.innerText = 'Status: ' + ship.status;
+  if(weightNode) weightNode.innerText = ship.weight;
+  if(dimsNode) dimsNode.innerText = ship.dims;
+
+  // ensure timeline includes latest event
+  appendTrackingEventToTimeline(summary._enh.tlList, ship);
+
+  // ensure perf chart exists (no-op if already created)
+  // update countdown (handled by startCountdown)
+}
+
+// --- timeline helpers ---
+function appendTimelineEntries(container, ship){
+  container.innerHTML = ''; // reset
+  // create base events
+  const events = [
+    { status:'label_created', text: 'Label created' },
+    { status:'in_transit', text: 'In transit' },
+    { status:'out_for_delivery', text: 'Out for delivery' },
+    { status:'delivered', text: 'Delivered to customer' }
+  ];
+  events.forEach(ev=>{
+    const div = document.createElement('div'); div.style.padding='6px 0';
+    div.innerHTML = `<span class="timeline-icon">${iconFor(ev.status)}</span><strong>${ev.text}</strong><div class="muted small-muted" style="margin-top:4px">${ev.status}</div>`;
+    container.appendChild(div);
+  });
+}
+function appendTrackingEventToTimeline(container, ship){
+  // add latest at bottom
+  if(!container) return;
+  const msg = `${ship.time} — ${readableFor(ship.status)}`;
+  const div = document.createElement('div'); div.style.padding='6px 0';
+  div.innerHTML = `<span class="timeline-icon">${iconFor(ship.status)}</span>${msg}`;
+  container.appendChild(div);
+}
+// small icon mapper
+function iconFor(status){
+  if(status==='label_created') return '🏁';
+  if(status==='in_transit') return '🚚';
+  if(status==='out_for_delivery') return '📦';
+  if(status==='delivered') return '🏠';
+  return '🔔';
+}
+function readableFor(status){
+  if(status==='label_created') return 'Label created';
+  if(status==='in_transit') return 'In transit';
+  if(status==='out_for_delivery') return 'Out for delivery';
+  if(status==='delivered') return 'Delivered';
+  return status;
+}
+
+// --- countdown UI / next refresh timer ---
+let countdownTimer = null;
+let countdownRemaining = 10;
+function startCountdown(countdownNode){
+  if(countdownTimer) clearInterval(countdownTimer);
+  countdownRemaining = 10;
+  countdownNode.innerText = `Next update in: ${countdownRemaining}s`;
+  countdownTimer = setInterval(()=>{
+    countdownRemaining--;
+    if(countdownNode) countdownNode.innerText = `Next update in: ${countdownRemaining}s`;
+    if(countdownRemaining<=0){
+      countdownRemaining = 10;
+      // if liveTrackingShipment exists, do nothing - the live engine will update it
+      // but play a visual cue
+      if(typeof updateLiveTracking === 'function'){
+        // manually call updateLiveTracking to keep UI snappy
+        updateLiveTracking();
+      }
+    }
+  },1000);
+}
+
+// --- when live tracking updates, show toast + sound + UI update
+const originalUpdateLiveTracking = typeof updateLiveTracking === 'function' ? updateLiveTracking : null;
+if(originalUpdateLiveTracking){
+  // wrap existing updateLiveTracking
+  window.updateLiveTracking = function(){
+    originalUpdateLiveTracking();
+    // reflect to enhanced UI
+    const s = liveTrackingShipment || lastShipment || state.shipments[0] || null;
+    if(s){
+      // append event to timeline and play ding
+      appendTrackingEvent(s);
+      playDing();
+      showToast(`Shipment ${s.tracking} → ${s.status}`);
+      // update summary UI if visible
+      const summaryNode = document.querySelector('#shipping-summary-card');
+      if(summaryNode && summaryNode.dataset.enhanced==='1'){ updateEnhancedParts(s, summaryNode); }
+    }
+  };
+}
+
+// If updateLiveTracking didn't exist earlier, ensure our enableLiveTracking uses updateLiveTracking defined in Part4.
+
+// --- Hook showShippingSummary to enhance UI (wrap original) ---
+(function hookShowSummary(){
+  if(typeof showShippingSummary !== 'function') return;
+  const orig = showShippingSummary;
+  window.showShippingSummary = function(ship){
+    orig(ship);
+    // ensure summary is there and then enhance
+    setTimeout(()=>{ // slight delay to ensure DOM
+      const sroot = document.getElementById('section-shipping');
+      const summary = sroot && sroot.querySelector('#shipping-summary-card');
+      if(summary){
+        enhanceShippingSummaryUI(ship);
+        // auto-enable live tracking if not running
+        if(typeof enableLiveTracking === 'function'){
+          enableLiveTracking(ship);
+        }
+      }
+    }, 120);
+  };
+})();
+
+// --- expose a manual stop function ---
+function stopLiveTracking(){
+  if(typeof liveTrackingTimer !== 'undefined' && liveTrackingTimer) { clearInterval(liveTrackingTimer); liveTrackingTimer = null; showToast('Live tracking stopped'); }
+}
+
+// --- final: expose some functions for debugging -->
+window._erp_enh = { showToast, playDing, stopLiveTracking };
+
+// All set
+console.log('PART 5 (enhancements) loaded');
+showToast('Enhanced live-tracking module loaded', 2500);
+</script>
